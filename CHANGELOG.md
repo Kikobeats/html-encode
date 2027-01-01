@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file. See [standard-version](https://github.com/conventional-changelog/standard-version) for commit guidelines.
 
+### 2.1.21 (2027-01-01)
+
+
+### Bug Fixes
+
+* **deps:** bump iconv-lite from 0.7.4 to 1.1.0 ([#39](https://github.com/kikobeats/html-encode/issues/39)) ([2384443](https://github.com/kikobeats/html-encode/commit/2384443fe4d6c9cb3cb5bcc1904b81b7874f13cc))
+
 ### 2.1.20 (2026-10-29)
 
 ### 2.1.19 (2026-10-28)
