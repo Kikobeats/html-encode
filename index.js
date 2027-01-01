@@ -10,7 +10,7 @@ const ICONV_ALIASES = {
   'utf-8-sig': 'utf-8'
 }
 
-const UTF16_WITHOUT_BYTE_ORDER = iconv.getCodec('utf-16')
+const UTF16_CODEC = iconv.getCodec('utf-16')
 const UTF16_BYTE_ORDER_MARK = 0xfeff
 const UTF16_SWAPPED_BYTE_ORDER_MARK = 0xfffe
 const UTF16_BYTES_TO_INSPECT = 200
@@ -43,9 +43,7 @@ const isBigEndian = content => {
 
 // iconv-lite 1 decodes `utf-16` as little-endian whatever the bytes say; this is the guess 0.7 made.
 const withByteOrder = (encoding, content) =>
-  iconv.getCodec(encoding) === UTF16_WITHOUT_BYTE_ORDER && isBigEndian(content)
-    ? 'utf-16be'
-    : encoding
+  iconv.getCodec(encoding) === UTF16_CODEC && isBigEndian(content) ? 'utf-16be' : encoding
 
 module.exports = targetEncoding => {
   if (!iconv.encodingExists(targetEncoding)) {
