@@ -12,6 +12,8 @@
 $ npm install html-encode
 ```
 
+It needs Node.js 20.19 or later in the 20.x line, or 22.12 or later.
+
 ### Usage
 
 ```js
