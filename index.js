@@ -10,9 +10,10 @@ const ICONV_ALIASES = {
   'utf-8-sig': 'utf-8'
 }
 
-const UTF16_WITHOUT_BYTE_ORDER = /^utf[-_]?16$/i
+const UTF16_WITHOUT_BYTE_ORDER = iconv.getCodec('utf-16')
 const UTF16_BYTE_ORDER_MARK = 0xfeff
-const UTF16_LESS_THAN_SIGN = 0x003c
+const UTF16_SWAPPED_BYTE_ORDER_MARK = 0xfffe
+const UTF16_BYTES_TO_INSPECT = 200
 
 const inferredEncoding = content => {
   const detected = jschardet.detect(content)
@@ -27,15 +28,24 @@ const toIconvName = encoding => {
   return ICONV_ALIASES[encoding.toLowerCase()] || encoding
 }
 
-const isBigEndianHtml = content => {
-  if (content.length < 2) return false
-  const firstCodeUnit = content.readUInt16BE(0)
-  return firstCodeUnit === UTF16_BYTE_ORDER_MARK || firstCodeUnit === UTF16_LESS_THAN_SIGN
+const isBigEndian = content => {
+  const firstCodeUnit = (content[0] << 8) | content[1]
+  if (firstCodeUnit === UTF16_BYTE_ORDER_MARK) return true
+  if (firstCodeUnit === UTF16_SWAPPED_BYTE_ORDER_MARK) return false
+
+  const end = Math.min(content.length, UTF16_BYTES_TO_INSPECT) - 1
+  let bigEndianLead = 0
+  for (let index = 0; index < end; index += 2) {
+    bigEndianLead += (content[index] === 0) - (content[index + 1] === 0)
+  }
+  return bigEndianLead > 0
 }
 
-// iconv-lite 1 always decodes `utf-16` as little-endian, even after a big-endian BOM.
+// iconv-lite 1 decodes `utf-16` as little-endian whatever the bytes say; this is the guess 0.7 made.
 const withByteOrder = (encoding, content) =>
-  UTF16_WITHOUT_BYTE_ORDER.test(encoding) && isBigEndianHtml(content) ? 'utf-16be' : encoding
+  iconv.getCodec(encoding) === UTF16_WITHOUT_BYTE_ORDER && isBigEndian(content)
+    ? 'utf-16be'
+    : encoding
 
 module.exports = targetEncoding => {
   if (!iconv.encodingExists(targetEncoding)) {

@@ -78,14 +78,54 @@ const UTF16_CASES = [
   ['big-endian without BOM', utf16be(UTF16_HTML), 'text/html; charset=UTF-16'],
   ['little-endian with BOM', utf16le('\uFEFF' + UTF16_HTML), 'text/html'],
   ['little-endian with BOM', utf16le('\uFEFF' + UTF16_HTML), 'text/html; charset=utf-16'],
-  ['little-endian without BOM', utf16le(UTF16_HTML), 'text/html; charset=utf-16']
+  ['little-endian without BOM', utf16le(UTF16_HTML), 'text/html; charset=utf-16'],
+  [
+    'big-endian without BOM after whitespace',
+    utf16be('\r\n ' + UTF16_HTML),
+    'text/html; charset=utf-16'
+  ]
 ]
 
 for (const [name, buffer, contentType] of UTF16_CASES) {
   test(`UTF-16 ${name} from '${contentType}'`, t => {
-    t.is(toUTF8(buffer, contentType), UTF16_HTML)
+    t.is(toUTF8(buffer, contentType).trimStart(), UTF16_HTML)
   })
 }
+
+const UTF16 = 'text/html; charset=utf-16'
+const IDEOGRAPHIC_SPACES = '\u3000'.repeat(200)
+
+test('UTF-16 big-endian BOM wins over content without ASCII', t => {
+  t.is(toUTF8(utf16be('\uFEFF日本語'), UTF16), '日本語')
+})
+
+test('UTF-16 little-endian BOM wins over content that looks big-endian', t => {
+  const text = '一一一'
+  t.is(toUTF8(utf16le('\uFEFF' + text), UTF16), text)
+})
+
+test('UTF-16 without BOM nor ASCII is little-endian', t => {
+  t.is(toUTF8(utf16le('日本語'), UTF16), '日本語')
+})
+
+test('UTF-16 byte order is guessed from the start of the content', t => {
+  const text = '<p>' + 'a'.repeat(100) + IDEOGRAPHIC_SPACES
+  t.is(toUTF8(utf16be(text), UTF16), text)
+})
+
+for (const targetEncoding of ['utf16', 'utf_16', 'UTF 16', 'utf-16:2000']) {
+  test(`UTF-16 big-endian with '${targetEncoding}' as target encoding`, t => {
+    const toTarget = require('..')(targetEncoding)
+    const buffer = utf16be('<p>')
+    t.is(jschardet.detect(buffer).encoding, null)
+    t.is(toTarget(buffer), '<p>')
+  })
+}
+
+test('UTF-16LE declared is never read as big-endian', t => {
+  const buffer = utf16be('<p></p>')
+  t.is(toUTF8(buffer, 'text/html; charset=utf-16le'), buffer.toString('utf16le'))
+})
 
 test('UTF-16 content shorter than one code unit', t => {
   t.is(toUTF8(Buffer.alloc(0), 'text/html; charset=utf-16'), '')
