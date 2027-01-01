@@ -113,6 +113,15 @@ test('UTF-16 byte order is guessed from the start of the content', t => {
   t.is(toUTF8(utf16be(text), UTF16), text)
 })
 
+test('UTF-16 weighs little-endian ASCII against big-endian lookalikes', t => {
+  t.is(toUTF8(utf16le('一ab'), UTF16), '一ab')
+})
+
+test('UTF-16 byte order ignores an odd trailing byte', t => {
+  const buffer = Buffer.concat([utf16le('日本語'), Buffer.from([0])])
+  t.is(toUTF8(buffer, UTF16), '日本語\uFFFD')
+})
+
 for (const targetEncoding of ['utf16', 'utf_16', 'UTF 16', 'utf-16:2000']) {
   test(`UTF-16 big-endian with '${targetEncoding}' as target encoding`, t => {
     const toTarget = require('..')(targetEncoding)
