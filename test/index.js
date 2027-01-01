@@ -78,22 +78,22 @@ const UTF16_CASES = [
   ['big-endian without BOM', utf16be(UTF16_HTML), 'text/html; charset=UTF-16'],
   ['little-endian with BOM', utf16le('\uFEFF' + UTF16_HTML), 'text/html'],
   ['little-endian with BOM', utf16le('\uFEFF' + UTF16_HTML), 'text/html; charset=utf-16'],
-  ['little-endian without BOM', utf16le(UTF16_HTML), 'text/html; charset=utf-16'],
-  [
-    'big-endian without BOM after whitespace',
-    utf16be('\r\n ' + UTF16_HTML),
-    'text/html; charset=utf-16'
-  ]
+  ['little-endian without BOM', utf16le(UTF16_HTML), 'text/html; charset=utf-16']
 ]
 
 for (const [name, buffer, contentType] of UTF16_CASES) {
   test(`UTF-16 ${name} from '${contentType}'`, t => {
-    t.is(toUTF8(buffer, contentType).trimStart(), UTF16_HTML)
+    t.is(toUTF8(buffer, contentType), UTF16_HTML)
   })
 }
 
 const UTF16 = 'text/html; charset=utf-16'
 const IDEOGRAPHIC_SPACES = '\u3000'.repeat(200)
+
+test('UTF-16 big-endian without BOM after whitespace', t => {
+  const html = '\r\n ' + UTF16_HTML
+  t.is(toUTF8(utf16be(html), UTF16), html)
+})
 
 test('UTF-16 big-endian BOM wins over content without ASCII', t => {
   t.is(toUTF8(utf16be('\uFEFF日本語'), UTF16), '日本語')
